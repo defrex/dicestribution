@@ -1,35 +1,33 @@
-import { RollDistribution } from "./calc-distribution";
+import type { RollDistribution } from "./calc-distribution";
+
+type Bucket = {
+  low: number;
+  high: number;
+  probability: number;
+};
 
 export function simplifyDistribution(
   distribution: RollDistribution,
   maxBuckets: number,
-  precision: number = 0
-): RollDistribution {
-  const values = Object.keys(distribution).map(Number);
-  if (values.length <= maxBuckets) return distribution;
+): Bucket[] {
+  // Dice totals are nonnegative integer keys, enumerated in ascending order.
+  const totals = Object.keys(distribution).map(Number);
+  const min = totals[0];
+  const span = totals[totals.length - 1] - min;
+  const last = Math.min(maxBuckets, totals.length) - 1;
+  const buckets: Bucket[] = [];
 
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const bucketSize = (max - min) / (maxBuckets - 1);
-
-  const simplified: RollDistribution = {};
-  const multiplier = Math.pow(10, precision);
-
-  // Initialize buckets with 0 probability
-  for (let i = 0; i < maxBuckets; i++) {
-    const bucketValue =
-      Math.round((min + i * bucketSize) * multiplier) / multiplier;
-    simplified[bucketValue] = 0;
+  for (const total of totals) {
+    // Multiply before dividing so exact halfway totals round to the upper bar.
+    const index = span ? Math.round(((total - min) * last) / span) : 0;
+    const bucket = (buckets[index] ??= {
+      low: total,
+      high: total,
+      probability: 0,
+    });
+    bucket.high = total;
+    bucket.probability += distribution[total];
   }
 
-  // Distribute probabilities into nearest buckets
-  for (const [value, probability] of Object.entries(distribution)) {
-    const numValue = Number(value);
-    const bucketIndex = Math.round((numValue - min) / bucketSize);
-    const bucketValue =
-      Math.round((min + bucketIndex * bucketSize) * multiplier) / multiplier;
-    simplified[bucketValue] = (simplified[bucketValue] || 0) + probability;
-  }
-
-  return simplified;
+  return buckets.filter(Boolean);
 }

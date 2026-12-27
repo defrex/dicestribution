@@ -1,178 +1,97 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useState } from "react";
+import { Dice5, Minus, RotateCcw } from "lucide-react";
 import { calcDistribution, DieCount, DieType } from "@/lib/calc-distribution";
-import { cn } from "@/lib/utils";
-import { RefreshCw } from "lucide-react";
-import { useCallback, useState } from "react";
+import { colors, Die } from "./die";
 import { DistributionBarChart } from "./distribution-chart";
 
-const defaultDieCount: DieCount = {
-  4: 0,
-  6: 0,
-  8: 0,
-  10: 0,
-  12: 0,
-  20: 0,
-};
+const empty: DieCount = { 4: 0, 6: 0, 8: 0, 10: 0, 12: 0, 20: 0 };
+const types = Object.keys(empty).map(Number) as DieType[];
 
 export function Dicestribution() {
-  const [diceRolls, setDiceRolls] = useState<DieCount>(defaultDieCount);
-
-  const rollDie = useCallback((dieType: DieType) => {
-    setDiceRolls((prevRolls) => ({
-      ...prevRolls,
-      [dieType]: (prevRolls[dieType] || 0) + 1,
-    }));
-  }, []);
-
-  const resetRolls = useCallback(() => {
-    setDiceRolls(defaultDieCount);
-  }, []);
-
-  const distribution = calcDistribution(diceRolls);
-
-  const diceTypes: DieType[] = [4, 6, 8, 10, 12, 20];
-
-  const rollDisplay = Object.entries(diceRolls)
-    .filter(([, count]) => count > 0)
-    .map(([die, count]) => `${count}d${die}`)
-    .join(" + ");
+  const [dice, setDice] = useState({ ...empty, 6: 2 });
+  const selected = types.filter((type) => dice[type]);
+  function change(type: DieType, by: number) {
+    setDice((prev) => ({ ...prev, [type]: Math.max(0, prev[type] + by) }));
+  }
 
   return (
-    <div
-      className={cn(
-        "min-h-screen",
-        "flex",
-        "items-end",
-        "md:items-center",
-        "justify-center",
-        "p-4",
-        "bg-gray-900"
-      )}
-    >
-      <Card
-        className={cn(
-          "w-full",
-          "max-w-4xl",
-          "mx-auto",
-          "bg-gray-800",
-          "border-gray-700"
-        )}
-      >
-        <CardHeader>
-          <CardTitle
-            className={cn("text-3xl", "font-bold", "text-center", "text-white")}
-          >
-            Dicestribution
-          </CardTitle>
-        </CardHeader>
-        <CardContent
-          className={cn("space-y-6", "flex", "flex-col", "md:gap-12")}
-        >
-          <div
-            className={cn(
-              "rounded-md",
-              "flex",
-              "items-center",
-              "justify-center",
-              "text-white",
-              "order-1",
-              "md:order-3"
-            )}
-          >
-            <DistributionBarChart distribution={distribution} />
-          </div>
-
-          <div
-            className={cn(
-              "flex",
-              "flex-col",
-              "justify-center",
-              "items-center",
-              "gap-4",
-              "order-2"
-            )}
-          >
-            <div
-              className={cn(
-                "relative",
-                "flex-1",
-                "w-full",
-                "md:w-1/2",
-                "order-2",
-                "md:order-1"
-              )}
+    <main>
+      <header>
+        <h1>Dicestribution</h1>
+        <p>Pick your dice and see the odds!</p>
+      </header>
+      <section className="tray" aria-label="Pick dice">
+        {types.map((type) => (
+          <div className="tile" key={type}>
+            <button
+              className="add"
+              onClick={() => change(type, 1)}
+              aria-label={`Add d${type}`}
             >
-              <div
-                className={cn(
-                  "text-lg",
-                  "font-medium",
-                  "p-4",
-                  "bg-gray-700",
-                  "rounded-md",
-                  "min-h-[3rem]",
-                  "flex",
-                  "items-center",
-                  "justify-center",
-                  "text-white",
-                  "pr-12"
-                )}
-                aria-live="polite"
-              >
-                {rollDisplay || "Roll some dice!"}
-              </div>
-              <Button
-                onClick={resetRolls}
-                className={cn(
-                  "absolute",
-                  "right-2",
-                  "top-1/2",
-                  "transform",
-                  "-translate-y-1/2",
-                  "bg-transparent",
-                  "hover:bg-gray-600",
-                  "text-white",
-                  "p-2",
-                  "rounded-full"
-                )}
-                aria-label="Reset dice rolls"
-              >
-                <RefreshCw className={cn("h-5", "w-5")} />
-              </Button>
-            </div>
-
-            <div
-              className={cn(
-                "flex",
-                "flex-wrap",
-                "gap-2",
-                "w-full",
-                "md:w-1/2",
-                "order-3",
-                "md:order-2"
-              )}
-            >
-              {diceTypes.map((dieType) => (
-                <Button
-                  key={dieType}
-                  onClick={() => rollDie(dieType)}
-                  className={cn(
-                    "flex-1",
-                    "min-w-[60px]",
-                    "bg-pink-500",
-                    "hover:bg-pink-600",
-                    "text-white"
-                  )}
+              <Die sides={type} />d{type}
+            </button>
+            {dice[type] > 0 && (
+              <>
+                <span className="count" style={{ background: colors[type][0] }}>
+                  × {dice[type]}
+                </span>
+                <button
+                  className="remove"
+                  aria-label={`Remove one d${type}, ${dice[type]} selected`}
+                  onClick={(event) => {
+                    if (dice[type] === 1) {
+                      event.currentTarget.parentElement
+                        ?.querySelector<HTMLButtonElement>(".add")
+                        ?.focus({ preventScroll: true });
+                    }
+                    change(type, -1);
+                  }}
                 >
-                  d{dieType}
-                </Button>
-              ))}
-            </div>
+                  <span style={{ background: colors[type][0] }}>
+                    <Minus size={19} strokeWidth={4} />
+                  </span>
+                </button>
+              </>
+            )}
           </div>
-        </CardContent>
-      </Card>
-    </div>
+        ))}
+      </section>
+      <section className="board" aria-label="Probability distribution">
+        <div className="toolbar">
+          <h2>
+            <Dice5 strokeWidth={2.6} /> Your roll
+          </h2>
+          <div className="formula" aria-live="polite">
+            {selected.length
+              ? selected.map((type, i) => (
+                  <span key={type}>
+                    {i > 0 && " + "}
+                    <b style={{ background: colors[type][1] }}>
+                      {dice[type]}d{type}
+                    </b>
+                  </span>
+                ))
+              : "No dice yet"}
+          </div>
+          <button
+            className="reset"
+            onClick={() => setDice(empty)}
+            disabled={!selected.length}
+          >
+            <RotateCcw size={17} strokeWidth={3} /> Reset
+          </button>
+        </div>
+        {selected.length ? (
+          <DistributionBarChart distribution={calcDistribution(dice)} />
+        ) : (
+          <div className="blank">
+            <Die sides={20} />
+            Pick a die to see your odds!
+          </div>
+        )}
+      </section>
+    </main>
   );
 }

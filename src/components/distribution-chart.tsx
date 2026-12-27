@@ -1,93 +1,61 @@
+import { RollDistribution } from "@/lib/calc-distribution";
 import { simplifyDistribution } from "@/lib/shrink-distribution";
-import { cn } from "@/lib/utils";
+import { colors } from "./die";
 
-interface DistributionBarChartProps {
-  distribution: Record<number, number>;
-}
+const palette = [20, 12, 10, 8, 6, 4] as const;
 
 export function DistributionBarChart({
   distribution,
-}: DistributionBarChartProps) {
-  const barsDistribution = simplifyDistribution(
-    distribution,
-    Math.min(Object.values(distribution).length, 64),
-    4
-  );
-  const bars = Object.keys(barsDistribution)
-    .map(Number)
-    .sort((a, b) => a - b);
-
-  const xLabelsDistribution = simplifyDistribution(distribution, 12);
-  const xLabels = Object.keys(xLabelsDistribution)
-    .map(Number)
-    .sort((a, b) => a - b);
-
-  // Determine the maximum probability for scaling
-  const maxProbability =
-    Math.max(...Object.values(barsDistribution), 0.0001) * 1.1;
+}: {
+  distribution: RollDistribution;
+}) {
+  const buckets = simplifyDistribution(distribution, 64);
+  const peak = Math.max(...buckets.map((bucket) => bucket.probability)) * 100;
+  const step = [0.5, 1, 2, 2.5, 5, 10].find((n) => n * 4 >= peak) ?? 10;
+  const last = buckets.length - 1;
+  const tickStep = Math.ceil(buckets.length / 12);
 
   return (
-    <div className="flex flex-row min-h-48 items-stretch w-full pb-6">
-      {/* Y-axis labels */}
-      <div className="flex flex-col justify-between items-end pr-2">
-        {[...Array(5)].map((_, i) => {
-          const value = ((maxProbability / 4) * (4 - i) * 100).toFixed(0);
+    <figure>
+      <div className="plot">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <div key={i} className="gridline" style={{ bottom: i * 25 + "%" }}>
+            <span>{i * step}%</span>
+          </div>
+        ))}
+        {buckets.map(({ low, high, probability }, i) => {
+          const percent = probability * 100;
+          const color =
+            palette[Math.round((10 * Math.min(i, last - i)) / last)];
+          const label = low === high ? low : `${low}–${high}`;
+          const detail = `${label} · ${percent < 0.01 ? "<0.01" : +percent.toFixed(2)}%`;
           return (
-            <div key={i} className="text-white text-xs translate-y-1/2">
-              {value}%
+            <div key={i} className="column" tabIndex={0} aria-label={detail}>
+              <div
+                className="bar"
+                style={{
+                  height: (percent / (4 * step)) * 100 + "%",
+                  background: colors[color][0],
+                }}
+              >
+                <span
+                  className="tip"
+                  style={{
+                    left: (i / last) * 100 + "%",
+                    transform: `translateX(-${(i / last) * 100}%)`,
+                  }}
+                >
+                  {detail}
+                </span>
+              </div>
+              {(i === last || (i % tickStep === 0 && last - i >= tickStep)) && (
+                <span className="tick">{Math.round((low + high) / 2)}</span>
+              )}
             </div>
           );
         })}
       </div>
-
-      <div className="flex-grow flex-col w-full">
-        <div
-          className="flex-grow grid justify-end h-full divide-x divide-x-dashed divide-gray-700"
-          style={{
-            gridTemplateColumns: `repeat(${bars.length}, 1fr)`,
-          }}
-        >
-          {bars.map((result) => {
-            const probability = barsDistribution[result];
-            const heightPercentage = (probability / maxProbability) * 100;
-
-            return (
-              <div key={result}>
-                <div
-                  className="bg-gray-800 transition-[height] duration-700 ease-out"
-                  style={{
-                    height: `${100 - heightPercentage}%`,
-                  }}
-                />
-                <div
-                  className={cn("transition-[height] duration-700 ease-out", {
-                    "bg-pink-500": result > 0,
-                  })}
-                  style={{
-                    height: `${heightPercentage}%`,
-                  }}
-                />
-              </div>
-            );
-          })}
-        </div>
-
-        <div
-          className="grid justify-end"
-          style={{
-            gridTemplateColumns: `repeat(${xLabels.length}, 1fr)`,
-          }}
-        >
-          {xLabels.map((result) => (
-            <div key={result}>
-              {/* X-axis label */}
-              <div className="text-center pt-1 transition-opacity duration-500 delay-500">
-                {result}
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
+      <figcaption>Roll total</figcaption>
+    </figure>
   );
 }
