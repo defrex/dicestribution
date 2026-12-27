@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { Dice5, Minus, RotateCcw } from "lucide-react";
 import { calcDistribution, DieCount, DieType } from "@/lib/calc-distribution";

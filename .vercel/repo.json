@@ -1,0 +1,11 @@
+{
+  "remoteName": "origin",
+  "projects": [
+    {
+      "id": "prj_AwU55Tnuxa0OCfUb7cLDaJqz3nDW",
+      "name": "dicestribution",
+      "directory": ".",
+      "orgId": "team_cCm2oZF6dOIhZ94GUWZTjMRX"
+    }
+  ]
+}
